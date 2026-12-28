@@ -1,0 +1,19 @@
+# Environnement et éditeur
+.venv/
+.idea/
+.DS_Store
+
+# Python
+__pycache__/
+*.egg-info/
+/dist/
+/build/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+
+# Données, modèles et secrets : jamais dans Git
+/data/
+/models/
+.env

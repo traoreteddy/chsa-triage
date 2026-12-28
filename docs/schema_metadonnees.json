@@ -1,0 +1,273 @@
+{
+  "$defs": {
+    "Constantes": {
+      "additionalProperties": false,
+      "properties": {
+        "frequence_cardiaque": {
+          "anyOf": [
+            {
+              "maximum": 300,
+              "minimum": 20,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "battements/min",
+          "title": "Frequence Cardiaque"
+        },
+        "tension_systolique": {
+          "anyOf": [
+            {
+              "maximum": 300,
+              "minimum": 30,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "mmHg",
+          "title": "Tension Systolique"
+        },
+        "tension_diastolique": {
+          "anyOf": [
+            {
+              "maximum": 200,
+              "minimum": 10,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "mmHg",
+          "title": "Tension Diastolique"
+        },
+        "frequence_respiratoire": {
+          "anyOf": [
+            {
+              "maximum": 90,
+              "minimum": 4,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "cycles/min",
+          "title": "Frequence Respiratoire"
+        },
+        "saturation": {
+          "anyOf": [
+            {
+              "maximum": 100,
+              "minimum": 30,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "SpO2, %",
+          "title": "Saturation"
+        },
+        "temperature": {
+          "anyOf": [
+            {
+              "maximum": 44,
+              "minimum": 25,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "°C",
+          "title": "Temperature"
+        },
+        "glasgow": {
+          "anyOf": [
+            {
+              "maximum": 15,
+              "minimum": 3,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "score de 3 à 15",
+          "title": "Glasgow"
+        }
+      },
+      "title": "Constantes",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "source": {
+      "description": "corpus d'origine",
+      "title": "Source",
+      "type": "string"
+    },
+    "source_commit": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "version exacte du corpus d'origine",
+      "title": "Source Commit"
+    },
+    "licence": {
+      "title": "Licence",
+      "type": "string"
+    },
+    "langue": {
+      "enum": [
+        "fr",
+        "en"
+      ],
+      "title": "Langue",
+      "type": "string"
+    },
+    "specialite": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "spécialité ou type de question donné par la source",
+      "title": "Specialite"
+    },
+    "age": {
+      "anyOf": [
+        {
+          "maximum": 120,
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "en années",
+      "title": "Age"
+    },
+    "sexe": {
+      "anyOf": [
+        {
+          "enum": [
+            "F",
+            "M"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Sexe"
+    },
+    "symptomes": {
+      "description": "symptômes présents, libellés normalisés",
+      "items": {
+        "type": "string"
+      },
+      "title": "Symptomes",
+      "type": "array"
+    },
+    "antecedents": {
+      "description": "antécédents, libellés normalisés",
+      "items": {
+        "type": "string"
+      },
+      "title": "Antecedents",
+      "type": "array"
+    },
+    "constantes": {
+      "$ref": "#/$defs/Constantes"
+    },
+    "niveau_triage": {
+      "anyOf": [
+        {
+          "enum": [
+            "urgence maximale",
+            "urgence modérée",
+            "urgence différée"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "rempli seulement pour les cas de triage",
+      "title": "Niveau Triage"
+    },
+    "origine_annotation": {
+      "description": "qui garantit la bonne réponse",
+      "enum": [
+        "clinicien",
+        "examen_officiel",
+        "expert",
+        "institution",
+        "ia"
+      ],
+      "title": "Origine Annotation",
+      "type": "string"
+    },
+    "niveau_confiance": {
+      "enum": [
+        "eleve",
+        "moyen",
+        "faible"
+      ],
+      "title": "Niveau Confiance",
+      "type": "string"
+    },
+    "valide_par": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "fonction ou code du relecteur, jamais son nom",
+      "title": "Valide Par"
+    }
+  },
+  "required": [
+    "source",
+    "licence",
+    "langue",
+    "origine_annotation",
+    "niveau_confiance"
+  ],
+  "title": "Metadonnees",
+  "type": "object"
+}
