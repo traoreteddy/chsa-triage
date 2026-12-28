@@ -16,4 +16,6 @@ __pycache__/
 # Données, modèles et secrets : jamais dans Git
 /data/
 /models/
+/mlflow/
+.ipynb_checkpoints/
 .env

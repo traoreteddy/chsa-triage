@@ -1,4 +1,4 @@
-.PHONY: install check format qualite data
+.PHONY: install check format qualite data notebook mlflow
 
 install:  ## Installe le projet et les hooks Git
 	uv sync
@@ -19,3 +19,9 @@ qualite:  ## Mesure la qualité de l'anonymisation
 
 data:  ## Télécharge les corpus et construit les jeux
 	uv run chsa-data --telecharger
+
+notebook:  ## Ouvre le notebook SFT et DPO
+	uv run --group entrainement jupyter lab notebooks/02_sft_dpo.ipynb
+
+mlflow:  ## Ouvre l'interface MLflow
+	uv run --group entrainement mlflow ui --backend-store-uri sqlite:///mlflow/mlflow.db

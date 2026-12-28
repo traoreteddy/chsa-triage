@@ -18,6 +18,8 @@ make install
 |---|---|
 | `make data` | Télécharge les corpus (environ 1 Go) et construit les jeux |
 | `make qualite` | Mesure la qualité de l'anonymisation |
+| `make notebook` | Ouvre le notebook SFT et DPO |
+| `make mlflow` | Ouvre le suivi des entraînements |
 | `make check` | Style, types et tests, comme la CI |
 | `make format` | Corrige le style |
 | `uv run chsa-data` | Reconstruit les jeux sans télécharger |
@@ -38,6 +40,7 @@ src/chsa_triage/data/   Pipeline de données
   journal.py            Trace de chaque transformation
   qualite.py            Banc d'essai de l'anonymisation
   cli.py                Commande chsa-data
+notebooks/              SFT avec LoRA, DPO et évaluation (étape 2)
 tests/                  Tests sur de faux corpus
 data_manuel/            Cas de triage à faire valider par un clinicien
 docs/                   Théorie, données et RGPD
@@ -47,7 +50,8 @@ data/                   Données générées (hors Git)
 ## Avancement
 
 - [x] Pipeline de données : code et tests
-- [ ] Jeux de données générés et relus
+- [x] Jeux de données générés (v1.1.0)
+- [ ] Relecture humaine et validation clinique
 - [ ] SFT avec LoRA
 - [ ] DPO
 - [ ] API vLLM et déploiement
