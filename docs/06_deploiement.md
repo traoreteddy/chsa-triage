@@ -43,7 +43,36 @@ make api-arret
 
 La page est sur http://127.0.0.1:8080, avec la clé de `deploiement/secrets/cle_api`.
 
-## Installer le serveur (une fois)
+## Deux façons de déployer
+
+| | Serveur GPU jetable | Serveur durable |
+|---|---|---|
+| Exemple | RunPod | Machine virtuelle ou serveur dédié |
+| Docker sur le serveur | Impossible : le serveur est déjà un conteneur | Oui |
+| Script | `deploiement/gpu.sh` | `deploiement/deployer.sh` |
+| Workflow | `deploiement.yml`, après chaque CI verte sur `main` | `image.yml`, sur un tag `v*` |
+| Accès à l'API | Tunnel SSH, aucun port ouvert | HTTPS avec Caddy |
+
+## Serveur GPU jetable
+
+Les accès sont dans `.env`, sur le Mac seulement. Le dépôt est public : `.env` est ignoré par Git, et le script refuse de travailler s'il est suivi.
+
+```bash
+cp deploiement/exemple-gpu.env .env      # puis remplir l'adresse et le port
+bash deploiement/gpu.sh installer        # envoie le modèle, installe vLLM, démarre, vérifie
+bash deploiement/gpu.sh cle              # clé à donner aux testeurs
+bash deploiement/gpu.sh tunnel           # http://127.0.0.1:8080
+bash deploiement/gpu.sh github           # active le déploiement continu
+bash deploiement/gpu.sh desactiver       # avant de supprimer le serveur
+```
+
+- **Secrets GitHub** : `github` crée une clé SSH réservée au déploiement et enregistre les accès comme secrets chiffrés de l'environnement `pilote`. La clé personnelle n'est jamais envoyée.
+- **Modèle** : il n'est pas dans Git. Il part du Mac une fois par serveur, et son empreinte est vérifiée à l'arrivée.
+- **Mise à jour du code** : l'API redémarre, vLLM continue de tourner. Il y a une courte coupure de l'API.
+- **Échec de la vérification** : le script revient seul à la version précédente.
+- **Clés de l'API** : créées sur le serveur. Le journal d'audit disparaît avec le serveur : le copier avant, s'il doit être conservé.
+
+## Installer un serveur durable (une fois)
 
 Prérequis : Linux, Docker, NVIDIA Container Toolkit, un pilote compatible CUDA 13.2 et un nom de domaine qui pointe vers le serveur. Beaucoup d'offres de location par conteneur ne permettent pas d'y lancer Docker : il faut une machine virtuelle ou un serveur dédié.
 
@@ -52,7 +81,7 @@ Prérequis : Linux, Docker, NVIDIA Container Toolkit, un pilote compatible CUDA 
 3. Sur le serveur : `bash preparer.sh`, copier `exemple.env` en `.env` et le remplir.
 4. `docker login ghcr.io` si l'image est privée, puis `docker compose up -d --wait`.
 
-## Déploiement automatique
+## Déploiement automatique sur un serveur durable
 
 Un tag `v*` lance `.github/workflows/image.yml` : construction, test de l'ensemble avec un modèle simulé, recherche de vulnérabilités critiques, publication, puis déploiement par empreinte. En cas d'échec de la vérification, `deployer.sh` revient à l'image précédente.
 
@@ -103,9 +132,9 @@ Un seul « non » bloque. **Pilote** : cas fictifs. **Réel** : patients.
 |---|---|---|---|
 | Tests et CI verts, image sans vulnérabilité critique corrigeable | Oui | Oui | À faire |
 | Endpoint en HTTPS, clés hors de Git | Oui | Oui | À faire |
-| p95 de l'API < 5 s à la charge visée | Oui | Oui | À mesurer |
-| Retour arrière essayé | Oui | Oui | À faire |
-| Audit vérifié | Oui | Oui | Testé en local |
+| p95 de l'API < 5 s à la charge visée | Oui | Oui | 0,92 s à 64 demandes simultanées (RTX 5090, réseau non compté) |
+| Retour arrière essayé | Oui | Oui | Testé en simulation, à refaire sur le serveur |
+| Audit vérifié | Oui | Oui | Fait : 746 lignes intactes après la mesure de charge |
 | Limites affichées à l'utilisateur | Oui | Oui | Fait |
 | Règles d'alerte validées par un clinicien | Souhaité | Oui | **Non** |
 | Rappel sur les urgences maximales mesuré sur des cas validés | Souhaité | Oui | **Non : aucun cas validé** |

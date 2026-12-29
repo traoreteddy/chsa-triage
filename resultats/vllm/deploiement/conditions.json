@@ -1,0 +1,1 @@
+{"lieu": "RunPod", "gpu": "NVIDIA GeForce RTX 5090, 32607 MiB, 595.112.13", "precision": "bfloat16", "vllm": "0.36.0", "modele": "dpo-42-7a8e893751a6", "paliers": ["1", "2", "4", "8", "16", "32", "64"]}

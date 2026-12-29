@@ -12,6 +12,14 @@ cd "$(dirname "$0")/.."
 export PATH="$HOME/.local/bin:$PATH"
 OUTIL=.venv/bin/chsa-entrainer
 
+# Deux entraînements en même temps saturent le GPU et écrivent dans les mêmes dossiers.
+refuser_doublon() {
+    if pgrep -f "$OUTIL" >/dev/null; then
+        echo "Un entraînement tourne déjà. Pour suivre : bash scripts/serveur.sh suivre"
+        exit 1
+    fi
+}
+
 case "${1:-}" in
 installer)
     command -v uv >/dev/null || curl -LsSf https://astral.sh/uv/install.sh | sh
@@ -27,16 +35,19 @@ print(f"GPU prêt : {gpu.name}, {gpu.total_memory / 2**30:.0f} Go")
 PY
     ;;
 essai)
+    refuser_doublon
     $OUTIL tout --config configs/essai.toml
     ;;
 lancer)
     shift
     [ $# -gt 0 ] || { echo "Indiquez au moins une graine, par exemple : lancer 43 44"; exit 1; }
+    refuser_doublon
     # Une fois lancé, l'entraînement continue même si votre connexion est coupée.
     nohup $OUTIL tout --config configs/complet.toml --graines "$@" > entrainement.log 2>&1 &
     echo "Lancé (processus $!). Pour suivre : bash scripts/serveur.sh suivre"
     ;;
 finir)
+    refuser_doublon
     nohup $OUTIL finir --config configs/complet.toml --graines 43 44 > entrainement.log 2>&1 &
     echo "Lancé (processus $!). Pour suivre : bash scripts/serveur.sh suivre"
     ;;

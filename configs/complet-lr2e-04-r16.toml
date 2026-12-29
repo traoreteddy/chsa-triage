@@ -1,0 +1,39 @@
+# Entraînement complet. Toute modification se fait ici, puis se retrouve dans MLflow.
+nom = "complet-lr2e-04-r16"
+modele = "Qwen/Qwen3-1.7B-Base"
+version_donnees = "1.1.0"
+
+[sft]
+r = 16
+alpha = 32
+dropout = 0.05
+lr = 0.0002
+epoques = 3          # maximum : l'arrêt précoce peut s'arrêter avant
+eval_tous = 50
+n_val = 300
+longueur_max = 1024
+lot_effectif = 16
+
+[dpo]
+beta = 0.1
+lr = 1e-5
+epoques = 1
+eval_tous = 50
+n_val = 200
+longueur_max = 1536
+lot_effectif = 8
+
+[evaluation]
+n_qcm = 600
+n_general = 500
+n_libres = 100
+n_perplexite = 500
+n_preferences = 400
+tokens_libres = 512
+tokens_securite = 256
+
+[reglages]
+n_train = 1600
+max_steps = 100
+eval_tous = 25
+essais = [{ lr = 5e-5, r = 16 }, { lr = 1e-4, r = 16 }, { lr = 2e-4, r = 16 }, { lr = 1e-4, r = 8 }]

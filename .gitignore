@@ -21,6 +21,8 @@ __pycache__/
 /p14-serveur.zip
 /mlflow-serveur/
 /resultats.tar.gz
+/resultats/*.tar.gz
+*.log
 /COMMIT
 .ipynb_checkpoints/
 .env

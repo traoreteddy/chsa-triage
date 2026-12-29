@@ -1,0 +1,6 @@
+vllm==0.36.0
+peft==0.22.0
+fastapi
+httpx
+prometheus-client
+uvicorn

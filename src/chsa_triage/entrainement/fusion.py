@@ -26,7 +26,8 @@ def fusionner(adaptateur: Path, sortie: Path) -> str:
     complet.save_pretrained(str(sortie), safe_serialization=True)
     tokenizer.save_pretrained(str(sortie))
     empreinte = hashlib.sha256((adaptateur / "adapter_model.safetensors").read_bytes()).hexdigest()
-    version = f"{adaptateur.parent.name}-{empreinte[:12]}"
+    nom = adaptateur.parent.name if adaptateur.name == "final" else adaptateur.name
+    version = f"{nom}-{empreinte[:12]}"
     fiche = {"version": version, "base": base, "adaptateur": str(adaptateur), "sha256_adaptateur": empreinte}
     (sortie / "version.json").write_text(json.dumps(fiche, ensure_ascii=False, indent=2), encoding="utf-8")
     return version
