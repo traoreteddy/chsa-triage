@@ -18,6 +18,7 @@ uv run --group entrainement chsa-entrainer tout --config configs/complet.toml --
 | `bilan` | Compare les modèles, vérifie les seuils, écrit `bilan.md` |
 | `reglages` | Essais courts de learning rate et de rang LoRA |
 | `tout` | `sft`, `dpo`, `evaluer`, puis `bilan` |
+| `finir` | `reglages`, choix automatique, puis `tout` |
 
 **Après une coupure**, relancez la même commande : elle reprend au dernier checkpoint, dans le même run MLflow. **Pour recommencer un entraînement**, supprimez son dossier dans `models/<config>/`.
 
@@ -32,9 +33,12 @@ uv run --group entrainement chsa-entrainer tout --config configs/complet.toml --
 ```bash
 bash scripts/serveur.sh installer
 bash scripts/serveur.sh essai
-bash scripts/serveur.sh lancer 43 44
+bash scripts/serveur.sh finir
+bash scripts/serveur.sh suivre
 bash scripts/serveur.sh emballer
 ```
+
+`finir` compare quatre réglages du SFT (learning rate et rang LoRA) sur la validation, jamais sur l'évaluation. La règle est fixée avant les essais : on ne change de réglages que si la perte baisse de plus de 0,01. Sinon, `finir` entraîne les graines 43 et 44 avec les réglages actuels. Si un réglage gagne, il écrit une nouvelle configuration et refait les graines 42, 43 et 44. Une commande interrompue se relance telle quelle.
 
 De retour sur le Mac, `tar -xkzf resultats.tar.gz` ajoute les nouveaux modèles sans écraser les vôtres. Puis : `uv run --group entrainement chsa-entrainer bilan --config configs/complet.toml --graines 42 43 44`.
 

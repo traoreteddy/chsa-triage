@@ -9,7 +9,7 @@ from pydantic import ValidationError
 
 from chsa_triage.data.config import RACINE
 from chsa_triage.entrainement import donnees
-from chsa_triage.entrainement.config import Config, lire_config
+from chsa_triage.entrainement.config import Config, lire_config, retenir
 from chsa_triage.entrainement.mesures import ecart_apparie, intervalle, lettres, taux_repetition, verdict
 
 
@@ -97,3 +97,13 @@ def test_jeu_modifie_refuse(tmp_path):
     (tmp_path / "sft/train.jsonl").write_text("{}\n")
     with pytest.raises(RuntimeError, match="modifié"):
         donnees.charger(tmp_path)
+
+
+def test_choix_des_reglages(tmp_path):
+    chemin = tmp_path / "complet.toml"
+    chemin.write_text((RACINE / "configs" / "complet.toml").read_text(encoding="utf-8"), encoding="utf-8")
+    actuel = {"lr": 1e-4, "r": 16, "perte_validation": 0.95}
+    assert retenir(chemin, [{"lr": 2e-4, "r": 16, "perte_validation": 0.945}, actuel]) == chemin
+    nouveau = lire_config(retenir(chemin, [{"lr": 2e-4, "r": 8, "perte_validation": 0.9}, actuel]))
+    assert (nouveau.sft.lr, nouveau.sft.r, nouveau.sft.alpha) == (2e-4, 8, 16)
+    assert nouveau.nom == "complet-lr2e-04-r8" and nouveau.dpo == lire_config(chemin).dpo

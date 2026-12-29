@@ -5,7 +5,7 @@ import logging
 from pathlib import Path
 
 from ..data.config import RACINE
-from .config import lire_config
+from .config import lire_config, retenir
 
 ETAPES = {
     "sft": "SFT avec LoRA",
@@ -14,7 +14,16 @@ ETAPES = {
     "bilan": "compare les modèles et vérifie les seuils",
     "reglages": "essais courts de learning rate et de rang LoRA",
     "tout": "sft, dpo, evaluer, puis bilan",
+    "finir": "reglages, choix automatique sur la validation, puis tout",
 }
+
+
+GRAINE_REGLAGES = 42
+
+
+def afficher(resultats: list[dict[str, float]]) -> None:
+    for x in resultats:
+        print(f"lr {x['lr']:g}, r {x['r']} : perte de validation {x['perte_validation']:.4f}", flush=True)
 
 
 def main() -> None:
@@ -39,14 +48,24 @@ def main() -> None:
         p.error(f"{e}. Installez les outils : uv sync --group entrainement")
 
     ctx = contexte.preparer(config, args.racine.resolve())
+    if args.etape == "finir":
+        resultats = entrainer.essayer_reglages(ctx, GRAINE_REGLAGES)
+        afficher(resultats)
+        retenue = retenir(args.config, resultats)
+        if retenue == args.config:
+            print("Réglages conservés : aucun essai ne fait mieux de plus de 0,01")
+        else:
+            print(f"Nouveaux réglages, écrits dans {retenue} : toutes les graines sont refaites")
+            args.graines = sorted({GRAINE_REGLAGES, *args.graines})
+            ctx = contexte.preparer(lire_config(retenue), args.racine.resolve())
+        args.etape = "tout"
     for g in args.graines:
         if args.etape in ("sft", "tout"):
             entrainer.entrainer_sft(ctx, g)
         if args.etape in ("dpo", "tout"):
             entrainer.entrainer_dpo(ctx, g)
         if args.etape == "reglages":
-            for x in entrainer.essayer_reglages(ctx, g):
-                print(f"lr {x['lr']:g}, r {x['r']} : perte de validation {x['perte_validation']:.4f}")
+            afficher(entrainer.essayer_reglages(ctx, g))
     if args.etape in ("evaluer", "tout"):
         evaluer.evaluer(ctx, "base", None, args.refaire)
         for nom in (f"{e}-{g}" for g in args.graines for e in ("sft", "dpo")):

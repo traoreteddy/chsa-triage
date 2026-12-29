@@ -15,7 +15,7 @@ from tokenizers import Tokenizer, decoders, models, pre_tokenizers, trainers
 from transformers import PreTrainedTokenizerFast, Qwen3Config, Qwen3ForCausalLM, TrainerCallback
 
 from chsa_triage.data.config import RACINE
-from chsa_triage.entrainement import contexte, donnees, entrainer, evaluer
+from chsa_triage.entrainement import cli, contexte, donnees, entrainer, evaluer
 from chsa_triage.entrainement.config import Config, lire_config
 from chsa_triage.entrainement.machine import Machine, lire_echange
 
@@ -207,3 +207,34 @@ def test_fusion(ctx, tmp_path):
     assert (tmp_path / "fusion" / "chat_template.jinja").exists()
     with pytest.raises(FileExistsError):
         fusionner(adaptateur, tmp_path / "fusion")
+
+
+@pytest.mark.parametrize("ameliore", [False, True])
+def test_finir(ctx, monkeypatch, tmp_path, capsys, ameliore):
+    """Essais, choix automatique, puis entraînement complet, en une seule commande."""
+    c = ctx.config
+    nom = f"mini{int(ameliore)}"
+    lignes = [f'nom = "{nom}"', f'modele = "{c.modele}"', f'version_donnees = "{c.version_donnees}"', ""]
+    for section in ("sft", "dpo", "evaluation"):
+        lignes += [f"[{section}]"]
+        lignes += [f"{k} = {v}" for k, v in getattr(c, section).model_dump().items() if v is not None] + [""]
+    lignes += ["[reglages]", "n_train = 8", "max_steps = 2", "eval_tous = 1"]
+    lignes += ["essais = [{ lr = 5e-5, r = 16 }, { lr = 1e-4, r = 16 }]"]
+    toml = tmp_path / f"{nom}.toml"
+    toml.write_text("\n".join(lignes), encoding="utf-8")
+    monkeypatch.setattr(evaluer, "taches_generales", lambda n: [])
+    if ameliore:
+        essais = [{"lr": 5e-5, "r": 16, "perte_validation": 1.0}, {"lr": 1e-4, "r": 16, "perte_validation": 2.0}]
+        monkeypatch.setattr(entrainer, "essayer_reglages", lambda *_: essais)
+    racine = ctx.sorties.parents[1]
+    commande = ["chsa-entrainer", "finir", "--config", str(toml), "--graines", "43", "--racine", str(racine)]
+    monkeypatch.setattr("sys.argv", commande)
+    cli.main()
+    sortie = capsys.readouterr().out
+    modeles = racine / "models"
+    if ameliore:
+        assert "Nouveaux réglages" in sortie
+        assert {p.name for p in (modeles / f"{nom}-lr5e-05-r16").glob("dpo-*")} == {"dpo-42", "dpo-43"}
+    else:
+        assert "Réglages conservés" in sortie
+        assert {p.name for p in (modeles / nom).glob("dpo-*")} == {"dpo-43"}

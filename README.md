@@ -47,7 +47,7 @@ src/chsa_triage/entrainement/   SFT, DPO et évaluation, en scripts
 src/chsa_triage/api/    API de triage, garde-fous, audit, mesure de charge
 deploiement/            Docker, Compose, scripts de déploiement
 configs/                Réglages d'entraînement
-notebooks/              SFT avec LoRA, DPO et évaluation (étape 2)
+notebooks/              SFT avec LoRA, DPO et évaluation (étape 2), vLLM sur Colab (étape 3)
 tests/                  Tests sur de faux corpus
 data_manuel/            Cas de triage à faire valider par un clinicien
 docs/                   Théorie, données et RGPD

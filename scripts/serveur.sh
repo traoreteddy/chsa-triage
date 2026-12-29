@@ -3,7 +3,8 @@
 #
 #   bash scripts/serveur.sh installer
 #   bash scripts/serveur.sh essai
-#   bash scripts/serveur.sh lancer 43 44     # entraînement complet, en arrière-plan
+#   bash scripts/serveur.sh finir            # essais de réglages, choix, puis entraînements, en arrière-plan
+#   bash scripts/serveur.sh lancer 43 44     # entraînements seulement, sans essais de réglages
 #   bash scripts/serveur.sh suivre
 #   bash scripts/serveur.sh emballer         # crée resultats.tar.gz à rapatrier
 set -euo pipefail
@@ -35,13 +36,17 @@ lancer)
     nohup $OUTIL tout --config configs/complet.toml --graines "$@" > entrainement.log 2>&1 &
     echo "Lancé (processus $!). Pour suivre : bash scripts/serveur.sh suivre"
     ;;
+finir)
+    nohup $OUTIL finir --config configs/complet.toml --graines 43 44 > entrainement.log 2>&1 &
+    echo "Lancé (processus $!). Pour suivre : bash scripts/serveur.sh suivre"
+    ;;
 suivre)
     tail -n 40 -f entrainement.log
     ;;
 emballer)
     # Sans les checkpoints. La base MLflow garde un autre nom pour ne pas écraser celle du Mac.
     rm -rf mlflow-serveur && cp -r mlflow mlflow-serveur
-    tar --exclude='checkpoint-*' -czf resultats.tar.gz models/complet mlflow-serveur
+    tar --exclude='checkpoint-*' -czf resultats.tar.gz models/complet* configs mlflow-serveur entrainement.log
     ls -lh resultats.tar.gz
     ;;
 *)
