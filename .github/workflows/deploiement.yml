@@ -1,0 +1,49 @@
+name: Déploiement continu
+
+# Après chaque CI verte sur main, ou à la main depuis l'onglet Actions.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploiement-gpu
+  cancel-in-progress: false
+
+jobs:
+  deployer:
+    # Le dépôt est public : seul un push sur main de ce dépôt peut utiliser les secrets, jamais une pull request.
+    if: >-
+      vars.DEPLOIEMENT_GPU == 'oui' && github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_repository.full_name == github.repository))
+    runs-on: ubuntu-latest
+    environment: pilote
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          persist-credentials: false
+
+      - name: Déployer sur le serveur GPU
+        env:
+          SERVEUR_HOTE: ${{ secrets.SERVEUR_HOTE }}
+          SERVEUR_PORT: ${{ secrets.SERVEUR_PORT }}
+          SERVEUR_UTILISATEUR: ${{ secrets.SERVEUR_UTILISATEUR }}
+          SERVEUR_VERIFICATION: "yes"
+          CLE: ${{ secrets.SERVEUR_CLE }}
+          CONNUS: ${{ secrets.SERVEUR_CONNUS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          (umask 077 && printf '%s\n' "$CLE" > ~/.ssh/chsa)
+          printf '%s\n' "$CONNUS" > ~/.ssh/known_hosts
+          export SERVEUR_CLE_SSH="$HOME/.ssh/chsa"
+          bash deploiement/gpu.sh deployer

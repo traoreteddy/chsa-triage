@@ -1,0 +1,82 @@
+name: Image et déploiement
+
+on:
+  push:
+    tags: ["v*"]
+  pull_request:
+    paths: ["src/chsa_triage/api/**", "src/chsa_triage/data/**", "deploiement/**", "uv.lock", ".github/workflows/image.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  construire:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      image: ${{ steps.publier.outputs.image }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Construire
+        run: docker build -f deploiement/Dockerfile -t chsa-triage-api:local .
+
+      - name: Tester l'ensemble, avec un modèle simulé
+        env:
+          CHSA_DOSSIER_MODELE: /tmp
+          CHSA_VERSION_MODELE: ci
+        run: |
+          bash deploiement/preparer.sh
+          C="docker compose -f deploiement/compose.yaml -f deploiement/compose.test.yaml"
+          $C up -d --wait --wait-timeout 90 || { $C logs; exit 1; }
+          bash deploiement/verifier.sh
+          $C exec -T api python -m chsa_triage.api.charge modele --concurrence 1 8 --requetes 20 --tokens 16 --sortie /tmp
+          $C exec -T api python -m chsa_triage.api.audit /donnees/audit.jsonl
+          $C down -v
+
+      # Épinglée par empreinte : les tags de cette action ont été détournés en mars 2026.
+      - name: Chercher les vulnérabilités critiques
+        uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1 # 0.35.0
+        with:
+          image-ref: chsa-triage-api:local
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+
+      - name: Publier
+        id: publier
+        if: github.ref_type == 'tag'
+        env:
+          JETON: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          NOM="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/chsa-triage-api"
+          echo "$JETON" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker tag chsa-triage-api:local "$NOM:$TAG"
+          docker push "$NOM:$TAG"
+          # Le déploiement utilise l'empreinte, pas le tag : c'est exactement l'image testée.
+          echo "image=$(docker inspect --format '{{index .RepoDigests 0}}' "$NOM:$TAG")" >> "$GITHUB_OUTPUT"
+
+  deployer:
+    needs: construire
+    if: github.ref_type == 'tag' && vars.DEPLOIEMENT_ACTIF == 'oui'
+    runs-on: ubuntu-latest
+    environment: pilote # à protéger par une validation humaine dans les réglages GitHub
+    concurrency: deploiement-pilote
+    steps:
+      - uses: actions/checkout@v4
+      - name: Déployer sur le serveur
+        env:
+          CLE: ${{ secrets.SSH_CLE }}
+          SERVEUR: ${{ secrets.SSH_SERVEUR }} # utilisateur@adresse
+          CONNU: ${{ secrets.SSH_KNOWN_HOSTS }}
+          PORT: ${{ vars.SSH_PORT || '22' }}
+          IMAGE: ${{ needs.construire.outputs.image }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$CLE" > ~/.ssh/id && chmod 600 ~/.ssh/id
+          printf '%s\n' "$CONNU" > ~/.ssh/known_hosts
+          scp -q -i ~/.ssh/id -P "$PORT" deploiement/compose.yaml deploiement/deployer.sh deploiement/verifier.sh "$SERVEUR:/srv/chsa/deploiement/"
+          ssh -i ~/.ssh/id -p "$PORT" "$SERVEUR" "bash /srv/chsa/deploiement/deployer.sh '$IMAGE'"
