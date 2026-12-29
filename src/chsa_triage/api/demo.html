@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CHSA Triage, démonstration</title>
+<style>
+:root{color-scheme:light;--encre:#1d2733;--gris:#5b6775;--trait:#cfd6dd;--fond:#f5f7f8;--action:#0f5c6e}
+*{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,sans-serif;color:var(--encre);background:var(--fond)}
+main{max-width:46rem;margin:0 auto;padding:1.5rem 1rem 3rem}h1{font-size:1.4rem;margin:0 0 .25rem}
+.avis{border-left:4px solid #b45309;background:#fff7ed;padding:.6rem .9rem;margin:1rem 0}
+label{display:block;font-weight:600;margin:.9rem 0 .25rem}input,textarea,select{width:100%;font:inherit;padding:.5rem;border:1px solid var(--trait);border-radius:6px;background:#fff}
+.grille{display:grid;grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));gap:0 .8rem}.grille label{font-weight:500;font-size:.9rem}
+button{margin-top:1.1rem;font:inherit;font-weight:600;padding:.6rem 1.1rem;border:0;border-radius:6px;background:var(--action);color:#fff;cursor:pointer}
+button:disabled{opacity:.6}button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid #7cc4d4;outline-offset:1px}
+#resultat{margin-top:1.5rem;background:#fff;border:1px solid var(--trait);border-radius:8px;padding:1rem}
+.niveau{font-size:1.25rem;font-weight:700;padding:.4rem .7rem;border-radius:6px;display:inline-block;color:#fff}
+.max{background:#b42318}.mod{background:#a15c00}.dif{background:#22694a}small{color:var(--gris)}
+</style>
+</head>
+<body><main>
+<h1>Aide au triage, démonstration</h1><small>Centre Hospitalier Saint-Aurélien, prototype</small>
+<p class="avis"><strong>Prototype de recherche.</strong> N'entrez que des cas fictifs. En cas d'urgence réelle, appelez le 15 ou le 112.</p>
+<form id="f">
+<label for="cle">Clé d'accès</label><input id="cle" type="password" autocomplete="off" required>
+<label for="symptomes">Symptômes</label><textarea id="symptomes" rows="4" minlength="3" maxlength="3000" required placeholder="Exemple fictif : toux et fièvre depuis deux jours"></textarea>
+<div class="grille">
+<div><label for="age">Âge</label><input id="age" type="number" min="0" max="120"></div>
+<div><label for="sexe">Sexe</label><select id="sexe"><option value="">Non précisé</option><option>F</option><option>M</option></select></div>
+<div><label for="conscience">Conscience</label><select id="conscience"><option value="">Non précisée</option><option value="non">Normale</option><option value="oui">Altérée</option></select></div>
+<div><label for="tension_systolique">Tension haute (mmHg)</label><input id="tension_systolique" data-c type="number"></div>
+<div><label for="frequence_cardiaque">Pouls (/min)</label><input id="frequence_cardiaque" data-c type="number"></div>
+<div><label for="frequence_respiratoire">Respiration (/min)</label><input id="frequence_respiratoire" data-c type="number"></div>
+<div><label for="saturation">Saturation (%)</label><input id="saturation" data-c type="number"></div>
+<div><label for="temperature">Température (°C)</label><input id="temperature" data-c type="number" step="0.1"></div>
+</div>
+<label for="antecedents">Antécédents et traitements</label><input id="antecedents" maxlength="1000">
+<button id="b">Évaluer la priorité</button>
+</form>
+<section id="resultat" aria-live="polite" hidden></section>
+</main>
+<script>
+const $=i=>document.getElementById(i),zone=$("resultat");
+const el=(t,texte,classe)=>{const e=document.createElement(t);e.textContent=texte;if(classe)e.className=classe;return e};
+$("f").addEventListener("submit",async ev=>{
+  ev.preventDefault();$("b").disabled=true;zone.hidden=false;zone.replaceChildren(el("p","Évaluation en cours…"));
+  const c={};document.querySelectorAll("[data-c]").forEach(i=>{if(i.value!=="")c[i.id]=Number(i.value)});
+  const corps={symptomes:$("symptomes").value,antecedents:$("antecedents").value,constantes:c};
+  if($("age").value!=="")corps.age=Number($("age").value);
+  if($("sexe").value)corps.sexe=$("sexe").value;
+  if($("conscience").value)corps.conscience_alteree=$("conscience").value==="oui";
+  try{
+    const r=await fetch("/v1/triage",{method:"POST",headers:{"Content-Type":"application/json","X-API-Key":$("cle").value},body:JSON.stringify(corps)});
+    const d=await r.json();
+    if(!r.ok){zone.replaceChildren(el("p",typeof d.detail==="string"?d.detail:"Une valeur saisie est hors limites. Vérifiez les constantes et l'âge."));return}
+    const classe={"urgence maximale":"max","urgence modérée":"mod","urgence différée":"dif"}[d.niveau];
+    const e=[el("p",d.niveau,"niveau "+classe),el("p",d.explication)];
+    if(d.signes_alerte.length)e.push(el("p","Règles déclenchées : "+d.signes_alerte.join(", ")));
+    if(d.questions.length){e.push(el("strong","À demander ensuite"));const u=el("ul","");d.questions.forEach(q=>u.append(el("li",q.texte)));e.push(u)}
+    e.push(el("small",d.avertissement+" Référence : "+d.id));zone.replaceChildren(...e);
+  }catch{zone.replaceChildren(el("p","L'outil ne répond pas. Évaluez le patient sans lui."))}
+  finally{$("b").disabled=false}
+});
+</script></body></html>

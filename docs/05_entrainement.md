@@ -25,6 +25,19 @@ uv run --group entrainement chsa-entrainer tout --config configs/complet.toml --
 
 `make colab` crée `p14-colab.zip` : le code, les réglages et les jeux anonymisés, sans `data/raw` ni `data/audit`. La suite est dans `notebooks/03_colab.ipynb`.
 
+## Sur un serveur GPU
+
+`make serveur` crée `p14-serveur.zip`. Sur le serveur, après décompression :
+
+```bash
+bash scripts/serveur.sh installer
+bash scripts/serveur.sh essai
+bash scripts/serveur.sh lancer 43 44
+bash scripts/serveur.sh emballer
+```
+
+De retour sur le Mac, `tar -xkzf resultats.tar.gz` ajoute les nouveaux modèles sans écraser les vôtres. Puis : `uv run --group entrainement chsa-entrainer bilan --config configs/complet.toml --graines 42 43 44`.
+
 ## Fichiers
 
 | Module | Rôle |

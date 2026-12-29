@@ -1,0 +1,7 @@
+*
+!pyproject.toml
+!uv.lock
+!src/chsa_triage/__init__.py
+!src/chsa_triage/api
+!src/chsa_triage/data
+**/__pycache__

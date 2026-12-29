@@ -1,0 +1,17 @@
+# Sans GPU, pour la CI et votre Mac : vLLM est remplacé par une réponse simulée.
+#   docker compose -f deploiement/compose.yaml -f deploiement/compose.test.yaml up --build
+services:
+  vllm:
+    image: ${CHSA_IMAGE:-chsa-triage-api:local}
+    build:
+      context: ..
+      dockerfile: deploiement/Dockerfile
+    entrypoint: !reset null
+    command: !override ["uvicorn", "chsa_triage.api.faux_vllm:app", "--host", "0.0.0.0", "--port", "8000"]
+    volumes: !reset []
+    secrets: !reset []
+    ipc: !reset null
+    deploy: !reset null
+    healthcheck:
+      start_period: 5s
+      interval: 3s

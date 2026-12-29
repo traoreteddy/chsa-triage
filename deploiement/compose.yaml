@@ -1,0 +1,80 @@
+# Endpoint pilote : Internet -> Caddy (HTTPS) -> API -> vLLM. Seul Caddy est exposé.
+name: chsa
+
+services:
+  vllm:
+    image: vllm/vllm-openai:${VLLM_VERSION:-v0.36.0}
+    command:
+      - /modele
+      - --served-model-name=chsa-triage
+      - --max-model-len=4096
+      - --gpu-memory-utilization=${VLLM_MEMOIRE:-0.80}
+      - --generation-config=auto
+    entrypoint: ["/bin/sh", "-c", 'VLLM_API_KEY="$$(cat /run/secrets/cle_vllm)" exec vllm serve "$$@"', "--"]
+    environment:
+      HF_HUB_OFFLINE: "1"
+      VLLM_NO_USAGE_STATS: "1"
+      DO_NOT_TRACK: "1"
+    secrets: [cle_vllm]
+    volumes:
+      - ${CHSA_DOSSIER_MODELE:?chemin du modèle fusionné}:/modele:ro
+    ipc: host
+    networks: [interne]
+    restart: unless-stopped
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - {driver: nvidia, count: 1, capabilities: [gpu]}
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/health', timeout=4)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 300s
+
+  api:
+    image: ${CHSA_IMAGE:-chsa-triage-api:local}
+    build:
+      context: ..
+      dockerfile: deploiement/Dockerfile
+    environment:
+      CHSA_CLE_API_FICHIER: /run/secrets/cle_api
+      CHSA_CLE_VLLM_FICHIER: /run/secrets/cle_vllm
+      CHSA_VERSION_MODELE: ${CHSA_VERSION_MODELE:?version affichée par la fusion}
+      CHSA_REQUETES_PAR_MINUTE: ${CHSA_REQUETES_PAR_MINUTE:-60}
+    secrets: [cle_api, cle_vllm]
+    volumes: [audit:/donnees]
+    networks: [interne, facade]
+    depends_on:
+      vllm: {condition: service_healthy}
+    restart: unless-stopped
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    ports:
+      - "127.0.0.1:${CHSA_PORT_LOCAL:-8080}:8080"
+
+  caddy:
+    image: caddy:2-alpine
+    command: caddy reverse-proxy --from ${CHSA_DOMAINE:-localhost} --to api:8080
+    ports: ["80:80", "443:443"]
+    volumes: [certificats:/data]
+    networks: [facade]
+    depends_on: [api]
+    restart: unless-stopped
+    profiles: [public]
+
+networks:
+  interne: {internal: true}
+  facade: {}
+
+volumes:
+  audit: {}
+  certificats: {}
+
+# Fichiers créés par preparer.sh, exclus de Git.
+secrets:
+  cle_api: {file: ./secrets/cle_api}
+  cle_vllm: {file: ./secrets/cle_vllm}

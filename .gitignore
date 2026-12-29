@@ -18,6 +18,10 @@ __pycache__/
 /models/
 /mlflow/
 /p14-colab.zip
+/p14-serveur.zip
+/mlflow-serveur/
+/resultats.tar.gz
 /COMMIT
 .ipynb_checkpoints/
 .env
+/deploiement/secrets/

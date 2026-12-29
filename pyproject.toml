@@ -1,6 +1,6 @@
 [project]
 name = "chsa-triage"
-version = "0.3.0"
+version = "0.4.0"
 description = "POC d'agent IA de triage médical pour le Centre Hospitalier Saint-Aurélien"
 readme = "README.md"
 requires-python = ">=3.12"
@@ -23,6 +23,7 @@ chsa-entrainer = "chsa_triage.entrainement.cli:main"
 
 [dependency-groups]
 dev = [
+    { include-group = "api" },
     "mypy>=1.11",
     "pre-commit>=4",
     "pytest>=8",
@@ -43,6 +44,15 @@ entrainement = [
     "torch==2.16.0",
     "transformers==5.27.1",
     "trl==1.20.0",
+]
+
+# Étape 3 : seules dépendances de l'image Docker.
+api = [
+    "fastapi>=0.120",
+    "httpx>=0.28",
+    "prometheus-client>=0.21",
+    "pydantic>=2",
+    "uvicorn>=0.34",
 ]
 
 [build-system]
@@ -67,6 +77,8 @@ select = ["E", "F", "W", "I", "N", "UP", "B", "SIM"]
 "src/chsa_triage/entrainement/*.py" = ["E402"]          # réglages à poser avant l'import de MLflow
 "src/chsa_triage/entrainement/securite.py" = ["E501"]   # questions laissées sur une ligne
 "tests/test_entrainement_complet.py" = ["E402"]
+"tests/test_api.py" = ["E402"]
+"src/chsa_triage/data/identifiants.py" = ["E501"]
 
 [tool.mypy]
 files = ["src"]

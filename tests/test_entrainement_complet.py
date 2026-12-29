@@ -192,3 +192,18 @@ def test_log_probabilites(ctx):
     modele = ctx.modele().eval()
     lp = evaluer.log_probabilites(ctx, modele, x["prompt"], [x["completion"][0]["content"]])[0]
     assert math.exp(-lp) == pytest.approx(evaluer.perplexite(ctx, modele, [x]), rel=0.02)
+
+
+def test_fusion(ctx, tmp_path):
+    from transformers import AutoModelForCausalLM
+
+    from chsa_triage.entrainement.fusion import fusionner
+
+    adaptateur = entrainer.entrainer_sft(ctx, 7)
+    version = fusionner(adaptateur, tmp_path / "fusion")
+    assert version.startswith("sft-7-")
+    m = AutoModelForCausalLM.from_pretrained(tmp_path / "fusion").eval()
+    assert m.generation_config.eos_token_id == ctx.tokenizer.eos_token_id
+    assert (tmp_path / "fusion" / "chat_template.jinja").exists()
+    with pytest.raises(FileExistsError):
+        fusionner(adaptateur, tmp_path / "fusion")

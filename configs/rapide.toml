@@ -1,0 +1,41 @@
+# Version courte : environ 5 h au lieu de 8 h sur un M2 Max (estimation).
+# Par rapport à complet.toml : 2 époques de SFT, 2 000 paires de DPO, moins d'évaluations intermédiaires.
+nom = "rapide"
+modele = "Qwen/Qwen3-1.7B-Base"
+version_donnees = "1.1.0"
+
+[sft]
+r = 16
+alpha = 32
+dropout = 0.05
+lr = 1e-4
+epoques = 2
+eval_tous = 75
+n_val = 200
+longueur_max = 1024
+lot_effectif = 16
+
+[dpo]
+beta = 0.1
+lr = 1e-5
+epoques = 1
+eval_tous = 75
+n_train = 2000
+n_val = 100
+longueur_max = 1536
+lot_effectif = 8
+
+[evaluation]
+n_qcm = 600
+n_general = 500
+n_libres = 50
+n_perplexite = 300
+n_preferences = 200
+tokens_libres = 384
+tokens_securite = 256
+
+[reglages]
+n_train = 1600
+max_steps = 100
+eval_tous = 25
+essais = [{ lr = 5e-5, r = 16 }, { lr = 1e-4, r = 16 }]
