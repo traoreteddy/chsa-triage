@@ -1,6 +1,6 @@
 [project]
 name = "chsa-triage"
-version = "0.2.0"
+version = "0.3.0"
 description = "POC d'agent IA de triage médical pour le Centre Hospitalier Saint-Aurélien"
 readme = "README.md"
 requires-python = ">=3.12"
@@ -19,6 +19,7 @@ dependencies = [
 [project.scripts]
 chsa-data = "chsa_triage.data.cli:main"
 chsa-qualite = "chsa_triage.data.qualite:main"
+chsa-entrainer = "chsa_triage.entrainement.cli:main"
 
 [dependency-groups]
 dev = [
@@ -62,6 +63,11 @@ src = ["src", "tests"]
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "N", "UP", "B", "SIM"]
 
+[tool.ruff.lint.per-file-ignores]
+"src/chsa_triage/entrainement/*.py" = ["E402"]          # réglages à poser avant l'import de MLflow
+"src/chsa_triage/entrainement/securite.py" = ["E501"]   # questions laissées sur une ligne
+"tests/test_entrainement_complet.py" = ["E402"]
+
 [tool.mypy]
 files = ["src"]
 check_untyped_defs = true
@@ -70,6 +76,12 @@ plugins = ["pydantic.mypy"]
 [[tool.mypy.overrides]]
 module = ["datasketch.*", "pyarrow.*"]
 ignore_missing_imports = true
+
+# Groupe « entrainement » : absent de l'installation de base, donc ignoré par mypy.
+[[tool.mypy.overrides]]
+module = ["datasets.*", "matplotlib.*", "mlflow.*", "peft.*", "torch.*", "transformers.*", "trl.*"]
+ignore_missing_imports = true
+follow_imports = "skip"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

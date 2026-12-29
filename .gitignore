@@ -17,5 +17,7 @@ __pycache__/
 /data/
 /models/
 /mlflow/
+/p14-colab.zip
+/COMMIT
 .ipynb_checkpoints/
 .env

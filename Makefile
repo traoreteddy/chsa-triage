@@ -1,4 +1,4 @@
-.PHONY: install check format qualite data notebook mlflow
+.PHONY: install check format qualite data notebook mlflow essai complet colab
 
 install:  ## Installe le projet et les hooks Git
 	uv sync
@@ -25,3 +25,16 @@ notebook:  ## Ouvre le notebook SFT et DPO
 
 mlflow:  ## Ouvre l'interface MLflow
 	uv run --group entrainement mlflow ui --backend-store-uri sqlite:///mlflow/mlflow.db
+
+essai:  ## SFT, DPO et évaluation : quelques pas
+	caffeinate -i uv run --group entrainement chsa-entrainer tout --config configs/essai.toml
+
+complet:  ## Entraînement complet, graine 42
+	caffeinate -i uv run --group entrainement chsa-entrainer tout --config configs/complet.toml
+
+colab:  ## Prépare p14-colab.zip, à déposer sur un Drive privé
+	rm -f p14-colab.zip
+	git describe --always --dirty > COMMIT
+	zip -qr p14-colab.zip src configs pyproject.toml README.md COMMIT data/processed/v1.1.0 -x '*__pycache__*'
+	rm COMMIT
+	@ls -lh p14-colab.zip

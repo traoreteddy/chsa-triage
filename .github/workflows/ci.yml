@@ -24,3 +24,13 @@ jobs:
       - run: uv run ruff format --check .
       - run: uv run mypy
       - run: uv run pytest
+
+  entrainement:
+    runs-on: ubuntu-latest
+    env:
+      UV_PYTHON: "3.13"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --locked --group entrainement
+      - run: uv run --group entrainement pytest tests/test_entrainement_base.py tests/test_entrainement_complet.py --no-cov

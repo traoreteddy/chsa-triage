@@ -1,0 +1,43 @@
+# Quelques pas seulement : vérifie la chaîne et mesure la durée. Les scores n'ont aucun sens.
+nom = "essai"
+modele = "Qwen/Qwen3-1.7B-Base"
+version_donnees = "1.1.0"
+
+[sft]
+r = 16
+alpha = 32
+dropout = 0.05
+lr = 1e-4
+epoques = 3
+max_steps = 20
+eval_tous = 5
+n_train = 200
+n_val = 40
+longueur_max = 1024
+lot_effectif = 16
+
+[dpo]
+beta = 0.1
+lr = 1e-5
+epoques = 1
+max_steps = 10
+eval_tous = 5
+n_train = 80
+n_val = 16
+longueur_max = 1536
+lot_effectif = 8
+
+[evaluation]
+n_qcm = 20
+n_general = 20
+n_libres = 10
+n_perplexite = 40
+n_preferences = 10
+tokens_libres = 64
+tokens_securite = 48
+
+[reglages]
+n_train = 60
+max_steps = 4
+eval_tous = 2
+essais = [{ lr = 5e-5, r = 16 }, { lr = 1e-4, r = 16 }]

@@ -20,6 +20,8 @@ make install
 | `make qualite` | Mesure la qualité de l'anonymisation |
 | `make notebook` | Ouvre le notebook SFT et DPO |
 | `make mlflow` | Ouvre le suivi des entraînements |
+| `make essai` | Étape 2 par les scripts, en quelques pas |
+| `make complet` | Étape 2 par les scripts, entraînement complet |
 | `make check` | Style, types et tests, comme la CI |
 | `make format` | Corrige le style |
 | `uv run chsa-data` | Reconstruit les jeux sans télécharger |
@@ -40,6 +42,8 @@ src/chsa_triage/data/   Pipeline de données
   journal.py            Trace de chaque transformation
   qualite.py            Banc d'essai de l'anonymisation
   cli.py                Commande chsa-data
+src/chsa_triage/entrainement/   SFT, DPO et évaluation, en scripts
+configs/                Réglages d'entraînement
 notebooks/              SFT avec LoRA, DPO et évaluation (étape 2)
 tests/                  Tests sur de faux corpus
 data_manuel/            Cas de triage à faire valider par un clinicien
@@ -63,3 +67,4 @@ data/                   Données générées (hors Git)
 - [Préparation des données](docs/02_donnees.md)
 - [Justification RGPD](docs/03_rgpd.md)
 - [Schéma des métadonnées](docs/04_schema_metadonnees.md)
+- [Entraînement](docs/05_entrainement.md)
