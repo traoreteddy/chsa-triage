@@ -8,6 +8,8 @@ COPY pyproject.toml uv.lock ./
 RUN --mount=type=cache,target=/root/.cache/uv uv sync --locked --only-group api
 
 FROM python:3.13-slim
+# Relie l'image publiée au dépôt : sans ce lien, GitHub peut refuser la publication.
+LABEL org.opencontainers.image.source="https://github.com/traoreteddy/chsa-triage"
 ENV PATH=/app/.venv/bin:$PATH PYTHONPATH=/app/src PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
 RUN install -d -o 10001 -g 10001 /donnees
 WORKDIR /app
