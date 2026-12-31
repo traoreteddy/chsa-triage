@@ -58,11 +58,12 @@ data/                   Données générées (hors Git)
 
 - [x] Pipeline de données : code et tests
 - [x] Jeux de données générés (v1.1.0)
+- [x] SFT avec LoRA, puis DPO : trois graines, réglages choisis sur la validation
+- [x] API et vLLM testés avec le vrai modèle sur un GPU loué, latences mesurées
+- [x] CI, image Docker et scripts de déploiement
+- [x] Rapport technique
+- [ ] Déploiement continu exécuté sur un vrai serveur
 - [ ] Relecture humaine et validation clinique
-- [ ] SFT avec LoRA
-- [ ] DPO
-- [ ] API vLLM et déploiement
-- [ ] Rapport technique
 
 ## Documentation
 

@@ -21,6 +21,7 @@ __pycache__/
 /p14-serveur.zip
 /mlflow-serveur/
 /resultats.tar.gz
+/livrables/
 /resultats/*.tar.gz
 *.log
 /COMMIT
